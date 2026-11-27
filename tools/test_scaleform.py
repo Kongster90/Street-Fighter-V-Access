@@ -1859,6 +1859,18 @@ late = [(0.0, record_screen("Ready? 1.0")), (0.5, record_screen("Ready? 0.4")), 
         (3.2 + t, items) for t, items in over]
 check("the end sounds as the countdown goes, not when the time recorded shows; at 0.0 nothing was recorded",
       narrate_cues(late) == [(0.0, "(tick)"), (1.0, "(go)"), (8.3, "Nothing recorded")], repr(narrate_cues(late)))
+def record_attack(text, values, own):
+    return training(values, own, None) + ([item(text, 802, 188)] if text else [])
+
+
+blocked = narrate_cues([(0.0, record_attack("Ready? 0.9", ONE_HIT, "0 (0)")), (0.7, record_attack("Ready? 0.2", ONE_HIT, "0 (0)")),
+                        (1.0, record_attack(None, ONE_HIT, "0 (0)")),
+                        (1.2, record_attack("0.0", "0(+0)\n0(+0)\n0\n100%\nHIGH", "0 (0)")),
+                        (1.8, record_attack("0.0", "0(+0)\n0(+0)\n0\n100%\nHIGH", "0 (0)")),
+                        (2.5, record_attack(None, "0(+0)\n0(+0)\n0\n100%\nHIGH", "0 (0)")),
+                        (3.0, record_attack(None, "0(+0)\n0(+0)\n0\n100%\nHIGH", "0 (0)"))])
+check("the attack data stirring while recording the dummy says nothing of it",
+      blocked == [(0.0, "(tick)"), (1.0, "(go)"), (2.5, "Nothing recorded")], repr(blocked))
 paused = [(0.0, record_screen("Ready? 2.9")), (0.5, record_screen("Ready? 2.4")), (0.6, record_screen(None)),
           (2.0, record_screen(None)), (3.0, record_screen(None)), (4.0, record_screen(None))]
 check("a countdown covered partway through is not its end",

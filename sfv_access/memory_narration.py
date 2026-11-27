@@ -776,9 +776,12 @@ class Narrator:
             meter = self.meter() if self.meter else None
             if self.attack_pending and quiet >= ATTACK_SETTLE and (counted or uncounted):
                 self.attack_pending = False
-                extra = netplay_meter_words(meter)
-                parts = (parts or []) + [", ".join(p for p in (scaleform.attack_summary(data), extra) if p)]
-                self.said = ""   # the same result again is a new attack
+                # Not while recording the dummy: the dummy getting up said
+                # "Blocked, even" with nothing landed (14:28:07, 2026-11-27).
+                if self.record_at is None:
+                    extra = netplay_meter_words(meter)
+                    parts = (parts or []) + [", ".join(p for p in (scaleform.attack_summary(data), extra) if p)]
+                    self.said = ""   # the same result again is a new attack
             parts = self._whiff(meter, now, parts)
 
         parts = self._recording(items, now, parts)
