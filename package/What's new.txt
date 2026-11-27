@@ -3,6 +3,17 @@ What's new in Street Fighter V Access
 Each test version, newest first. The version you have is in VERSION.txt, beside this file.
 
 
+27 November 2026
+
+Training, recording the dummy (Dummy Settings, Record Wake-Up Actions or Record Guard Recovery Actions, then Start Recording): the countdown back in the fight plays a short tick as each second starts, and a higher note the moment it ends. That note is when to start your input. Afterwards the mod says "Recording stopped", or "Nothing recorded" if nothing was pressed in time and the game recorded nothing. The sounds play at the health beeps' volume, F5 and Shift F5.
+A tip for wake-up recordings: the game records only until the dummy is up, about half a second after the high note, so a special move's motion and button both have to be in by then. If special moves will not come out, set Wake-Up Slowdown to ON in the same menu; the game slows the wake-up while recording to give you more room. Guard recordings give a little longer, and have Guard Slowdown.
+While you record the dummy, Training's attack line stays quiet; the dummy getting up used to say "Blocked, even".
+Polarity, the netplay mod formerly called SFVR, version 0.4: the mod finds it under its new name. Before this it found nothing once Polarity was updated. F11 and the guides say Polarity.
+Polarity's benchmark (its settings, BENCHMARK, Run benchmark): the countdown is said once instead of every second, and the results are read, each figure with its label, then the buttons as you move to them.
+Training with Polarity's frame meter shown (its settings, TRAINING, Frame meter): the line after a hit or block ends with the move's startup ("1 hit, 30 damage, plus 5, startup 4"), and a move that hits nothing, which Training never mentions, says its frames ("Startup 4, active 2, recovery 8"). Alt R gives the last move's startup, active, recovery, total and advantage.
+Custom rooms: entering a room says its code, spelled out, and whether the room is public or private, so you can give the code to friends. Alt R in a room ends with the button that copies the code and how to open the chat box.
+
+
 7 November 2026
 
 SFVR 0.3, the new version of the rollback netcode mod, is read. It plays only against 0.3, and SFVR offers the update itself. The mod no longer reads SFVR 0.2.

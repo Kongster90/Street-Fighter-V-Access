@@ -46,7 +46,7 @@ Alt B: say buttons as Xbox, PlayStation or keyboard keys.
 Alt C: say what the buttons on the current screen do.
 Alt T: story subtitles off, on (who speaks and what they say), or speaker names only. They are off to start with, since the story voices are in English.
 Alt H: during a fight, both fighters' health, V-Trigger and Critical Art.
-F5 and Shift F5: make the health beeps louder or quieter, 5 percent at a time. They start at 40 percent, and at 0 they are off.
+F5 and Shift F5: make the health beeps louder or quieter, 5 percent at a time. They start at 40 percent, and at 0 they are off. Training's recording countdown sounds at the same volume.
 F6 and Shift F6: the same for the counter hit sound, which plays in the speaker on the side of whoever landed the hit.
 F7 and Shift F7: the same for the crossup sound, also on the side of whoever landed it.
 F11: if you have Polarity, the netplay mod formerly called SFVR, its status: while watching, the frame and how many frames it has in hand; in a match, the frame, ping, rollbacks and how far ahead you are. Polarity puts this in the game's window title, which screen readers read out every second, so the mod keeps it out of the title and says it on F11 instead.
@@ -60,7 +60,7 @@ What reads so far
 
 Menus and settings, including Controller Settings with each button's action, Button Preview and Keyboard Settings.
 Character select, stage select and the VS screen before a fight.
-Arcade, Versus and Training, including the result screen and Training's attack data.
+Arcade, Versus and Training, including the result screen and Training's attack data. Recording the dummy in Training, as wake-up or guard recovery actions, sounds a tick for each second of the countdown and a higher note when you can start, then says "Recording stopped", or "Nothing recorded" if you pressed nothing in time.
 Trials, with each combo in words and whether you have cleared it, and Demonstrations.
 The Story tutorial's instructions and tips.
 The shop, including Fighting Chance and its prizes, notices and missions after logging in, Challenges' Missions, and Extra Battle.
