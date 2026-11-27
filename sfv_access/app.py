@@ -161,7 +161,8 @@ class App:
                                                  health=self.survival_health.read,
                                                  health_known=self.survival_health.known,
                                                  side=self.fight.side,
-                                                 meter=lambda: netplay.frame_meter(self.netplay_reading))
+                                                 meter=lambda: netplay.frame_meter(self.netplay_reading),
+                                                 cue=self._on_cue)
         # Button Preview: each button said as it is pressed, while it is open.
         self.presses = pads.PressWatcher(self._on_preview_press)
         # SFVR, the rollback netplay mod: its panel and notices, drawn with
@@ -858,6 +859,13 @@ class App:
         except Exception as exc:
             self.session.note(f"fight: positions could not be read: {exc!r}")
             return None
+
+    def _on_cue(self, name: str) -> None:
+        """A sound the memory narrator asks for: recording's countdown, "tick" or "go"."""
+        volume = buttons.beep_volume()
+        self.session.note(f"cue {name}")
+        if volume > 0:
+            self._beep(beeps.countdown_sound(name == "go", volume))
 
     def _beep(self, data: bytes) -> None:
         with self._beeper_lock:

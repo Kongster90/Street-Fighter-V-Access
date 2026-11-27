@@ -61,11 +61,16 @@ ATTACK_SETTLE_UNCOUNTED = 2.0
 # its startup and total are said alone this long after. A hit or block moves
 # the attack data before the move ends, so the wait only covers a slow read.
 WHIFF_WAIT = 0.3
-# Recording the dummy: how long the time recorded may be gone before recording
-# counts as over, and how long after its countdown the time may take to show
-# before the countdown counts as abandoned. Recording wake-up actions waits
-# for the dummy to finish getting up: the time showed up to a second after
-# the countdown ended in the user's first try (2026-11-27), and "Go" was lost.
+# Recording the dummy: the countdown sounds a tick for each second and a
+# higher note as it ends, which is when to start. The time recorded is no
+# signal to start by: it first shows at the player's first input, and if
+# nothing is pressed while the dummy gets up it shows 0.0 a second or so later
+# and the game goes back to the menu (eleven tries logged on 2026-11-27; "Go"
+# said at the time recorded came too late every time the user waited for it).
+# The countdown going away counts as its end only from its last tenths, not
+# as when a menu covers it. How long the time recorded may be gone before
+# recording counts as over, and may take to show at all after the countdown.
+RECORD_END_LEFT = 0.4   # a slow read can last see 0.3 before it goes
 RECORD_GONE = 0.3
 RECORD_START_WAIT = 3.0
 # Survival's health, for the supplement screen's sentence, is the run's own
@@ -187,7 +192,7 @@ class Narrator:
     """
 
     def __init__(self, subtitles: bool | str = False, health=None, health_known=None, side=None,
-                 meter=None) -> None:
+                 meter=None, cue=None) -> None:
         # How story scenes' subtitles are said, the player's choice, kept
         # across resets: "off", "on" (speaker and line) or "names" (the
         # speaker alone). True and False stand for on and off.
@@ -203,6 +208,9 @@ class Narrator:
         # Asked for Polarity's frame meter, player 1's figures, or None when
         # Polarity shows none (see `netplay.frame_meter`).
         self.meter = meter
+        # Called with the name of a sound to play now, "tick" or "go" for
+        # recording's countdown, or None for silence.
+        self.cue = cue
         self.reset()
 
     def reset(self) -> None:
@@ -275,12 +283,15 @@ class Narrator:
         # The last move whose active and recovery frames the meter's bar gave,
         # kept for Alt R: the bar scrolls its first frames away soon after.
         self.meter_last: dict | None = None
-        # Recording the dummy: where its countdown showed, the whole second
-        # last said of it, whether recording is under way, and when either
-        # last showed.
+        # Recording the dummy: where its countdown showed, the second last
+        # ticked and the time last left on it, whether its end has sounded,
+        # the most time recorded seen (None before any), and when the
+        # countdown or the time recorded last showed.
         self.record_at: tuple[float, float] | None = None
         self.record_count: int | None = None
-        self.recording = False
+        self.record_left = 0.0
+        self.record_started = False
+        self.record_most: float | None = None
         self.record_seen_at = 0.0
         # Controller Setting's hint: when this visit began, whether the hint
         # has been said, and when the screen last showed.
@@ -383,29 +394,49 @@ class Narrator:
                     self.said = ""
         return parts
 
+    def _cue(self, name: str) -> None:
+        if self.cue is not None:
+            self.cue(name)
+
     def _recording(self, items, now: float, parts):
-        """Recording the dummy: its countdown by the second, "Ready, 3", "2",
-        "1", then "Go" as the time recorded starts, and "Recording stopped"
-        once that goes. Said first, since acting on time is the point."""
+        """Recording the dummy: a tick for each second of its countdown and
+        a higher note as it ends (see `RECORD_END_LEFT`), then, once the
+        time recorded has come and gone, "Recording stopped", or "Nothing
+        recorded" if it never left 0.0."""
         say = None
         countdown = scaleform.record_countdown(items)
         if countdown is not None:
             left, self.record_at = countdown
             self.record_seen_at = now
+            if self.record_started:
+                # Another recording's countdown, before the last one settled.
+                self.record_count, self.record_started, self.record_most = None, False, None
+            # The tenths shown are the time left cut short, so the second
+            # being counted down is the next whole one above them: 2.9 to 2.0
+            # is the third, and 1.9 starts the second, ticked then. A wait of
+            # 1 can first show "Ready? 1.0", which is the first second. And
             # "Ready? 0.0" shows for a frame as the countdown appears.
-            whole = math.ceil(left)
-            if whole and whole != self.record_count:
-                say = str(whole) if self.record_count else f"Ready, {whole}"
-                self.record_count = whole
+            if self.record_count is None:
+                second = math.ceil(left)
+            else:
+                second = int(left + 1e-6) + 1
+            if second and (self.record_count is None or second < self.record_count):
+                self.record_count = second
+                self._cue("tick")
+            self.record_left = left
         elif self.record_at is not None:
-            if scaleform.record_clock(items, self.record_at) is not None:
+            if (self.record_count is not None and not self.record_started
+                    and self.record_left <= RECORD_END_LEFT):
+                self.record_started = True
+                self._cue("go")
+            clock = scaleform.record_clock(items, self.record_at)
+            if clock is not None and self.record_started:
                 self.record_seen_at = now
-                if not self.recording:
-                    self.recording, say = True, "Go"
-            elif now - self.record_seen_at > (RECORD_GONE if self.recording else RECORD_START_WAIT):
-                if self.recording:
-                    say = "Recording stopped"
-                self.record_at, self.record_count, self.recording = None, None, False
+                self.record_most = max(clock, self.record_most or 0.0)
+            elif now - self.record_seen_at > (RECORD_GONE if self.record_most is not None else RECORD_START_WAIT):
+                if self.record_most is not None:
+                    say = "Recording stopped" if self.record_most > 0 else "Nothing recorded"
+                self.record_at, self.record_count, self.record_started, self.record_most = None, None, False, None
         # The countdown's own text, and the attack data's labels coming back
         # as recording starts, would only get in the way of the count.
         if parts and (countdown is not None or self.record_at is not None):

@@ -2487,18 +2487,25 @@ Record Guard Recovery Actions have the same text) goes back to the fight
 with "Ready? 2.9" at (802, 188), by tenths from the waiting time ("Ready?
 0.0" for a frame as it appears), then the same place counts up the time
 recorded as a plain number. `scaleform.record_countdown` and `record_clock`
-read them; `Narrator._recording` says "Ready, 3", "2", "1" at each whole
-second left, "Go" as the time recorded first shows, and "Recording stopped"
-once it has gone `RECORD_GONE` (0.3 s), and drops the attack data's labels
-coming back meanwhile. A wake-up recording waits for the dummy to finish
-getting up: in the user's first tries the time showed up to a second after
-the countdown ended and Go was lost, so the time may take
-`RECORD_START_WAIT` (3 s) to show. When nothing was pressed the time stayed
-at 0.0 and the game went back to the menu about a second later, so the
-window to act is short. A recording played back shows a plain number there
-too (with its playback info on) and says nothing, having had no countdown.
-Not yet seen: Action Recording Settings' own flow, a waiting time of 0, and
-Start Recording Settings' "Button Input".
+read them. The first version spoke "Ready, 3", "2", "1" and "Go" as the time
+recorded first showed, which the user found "weird, and not always right",
+asking for sounds. The log of 58 tries showed why: the time recorded is no
+start signal. It first shows at the player's first input; pressing nothing
+while the dummy got up, it showed 0.0 a second or so after the countdown and
+the game went back to the menu, so a Go said then came after the chance. Now
+`Narrator._recording` asks its `cue` for "tick" as each second of the
+countdown starts (the tenths are the time left cut short, so 1.9 starts the
+second; the first reading's own second, as a wait of 1 can first show 1.0)
+and "go" as the countdown text goes from its last `RECORD_END_LEFT` (0.4 s),
+which the app plays as `beeps.countdown_sound` at the beeps' volume (F5).
+Then it says "Recording stopped" once the time recorded has been gone
+`RECORD_GONE`, or "Nothing recorded" if it never left 0.0, and drops the
+attack data's labels coming back meanwhile. A recording played back shows a
+plain number there too (with its playback info on) and sounds nothing,
+having had no countdown. Replaying the day's log gave 58 tries the right
+ticks (1, 3 or 5), an end, and 44 stopped, 14 nothing recorded. Not yet
+seen: Action Recording Settings' own flow, a waiting time of 0, and Start
+Recording Settings' "Button Input".
 
 **The session of 2026-11-13.** SFVR is now called Polarity. Its 0.4.0
 update (13 November, 16:52) renamed the library to polarity.dll (loaded as

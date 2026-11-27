@@ -1824,29 +1824,47 @@ def record_screen(text):
     return training(ONE_HIT, "0 (0)", None) + ([item(text, 802, 188)] if text else [])
 
 
+def narrate_cues(readings):
+    """As `narrate`, with the sounds asked for among what is said: ("tick"), ("go")."""
+    heard = []
+    narrator = mn.Narrator(cue=lambda name: heard.append(f"({name})"))
+    out = []
+    for now, items in readings:
+        said = narrator.step(items, now)
+        out += [(now, h) for h in heard] + ([(now, said)] if said else [])
+        heard.clear()
+    return out
+
+
+# The countdown ends as its text goes; the time recorded shows from the first input.
 countdown = [(0.0, record_screen("Ready? 0.0"))]
 countdown += [(0.1 * (30 - k), record_screen(f"Ready? {k / 10:.1f}")) for k in range(29, -1, -1)]
-recorded = [(3.05 + 0.1 * k, record_screen(f"{0.1 * k:.1f}")) for k in range(20)]
+recorded = [(3.1 + 0.1 * k, record_screen(f"{0.1 * k:.1f}")) for k in range(20)]
 over = [(5.1, record_screen(None)), (5.3, record_screen(None)), (5.5, record_screen(None))]
-recording = narrate(countdown + recorded + over)
-check("recording's countdown is said by the second, then Go as it starts, then when it stops",
-      [s for _, s in recording] == ["Ready, 3", "2", "1", "Go", "Recording stopped"], repr(recording))
-check("and the moments said are the seconds left",
-      [t for t, _ in recording][:4] == [0.1, 1.0, 2.0, 3.05], repr(recording))
+recording = narrate_cues(countdown + [(3.05, record_screen(None))] + recorded + over)
+check("recording's countdown ticks as each second starts, sounds its end as it goes, and says when it stops",
+      recording == [(0.1, "(tick)"), (1.1, "(tick)"), (2.1, "(tick)"), (3.05, "(go)"), (5.5, "Recording stopped")],
+      repr(recording))
 check("a shorter wait counts down from where it starts",
-      [s for _, s in narrate([(0.0, record_screen("Ready? 0.9")), (0.5, record_screen("Ready? 0.4")),
-                               (1.0, record_screen("0.1")), (1.1, record_screen("0.2"))])] == ["Ready, 1", "Go"])
-# As the user's first try logged at 14:11:36 on 2026-11-27: recording a
-# wake-up action waits for the dummy to get up, so the time recorded showed
-# about a second after the countdown ended, and stayed at 0.0.
+      narrate_cues([(0.0, record_screen("Ready? 0.0")), (0.1, record_screen("Ready? 0.9")),
+                    (0.6, record_screen("Ready? 0.4")), (1.0, record_screen("Ready? 0.0")),
+                    (1.05, record_screen("0.1")), (1.1, record_screen("0.2"))])
+      == [(0.1, "(tick)"), (1.05, "(go)")])
+# As the user's tries logged on 2026-11-27 (14:11:36 and six more): pressing
+# nothing while the dummy got up, the time recorded showed 0.0 about a second
+# after the countdown, and the game went back to the menu.
 late = [(0.0, record_screen("Ready? 1.0")), (0.5, record_screen("Ready? 0.4")), (0.9, record_screen("Ready? 0.1")),
         (1.0, record_screen(None)), (1.5, record_screen(None)), (2.0, record_screen(None)),
         (2.1, record_screen("0.0")), (2.6, record_screen("0.0")), (3.1, record_screen("0.0"))] + [
         (3.2 + t, items) for t, items in over]
-check("when the time recorded shows a while after the countdown, Go is said then",
-      [s for _, s in narrate(late)] == ["Ready, 1", "Go", "Recording stopped"], repr(narrate(late)))
-check("a recording played back shows its time with no countdown, and says nothing",
-      narrate([(0.1 * k, record_screen(f"{0.1 * k:.1f}")) for k in range(10)] + over) == [])
+check("the end sounds as the countdown goes, not when the time recorded shows; at 0.0 nothing was recorded",
+      narrate_cues(late) == [(0.0, "(tick)"), (1.0, "(go)"), (8.3, "Nothing recorded")], repr(narrate_cues(late)))
+paused = [(0.0, record_screen("Ready? 2.9")), (0.5, record_screen("Ready? 2.4")), (0.6, record_screen(None)),
+          (2.0, record_screen(None)), (3.0, record_screen(None)), (4.0, record_screen(None))]
+check("a countdown covered partway through is not its end",
+      narrate_cues(paused) == [(0.0, "(tick)")], repr(narrate_cues(paused)))
+check("a recording played back shows its time with no countdown, and sounds nothing",
+      narrate_cues([(0.1 * k, record_screen(f"{0.1 * k:.1f}")) for k in range(10)] + over) == [])
 # Button names come from the player's saved choice; the tests choose their own.
 buttons._settings = {"button_names": "xbox"}
 CONTROLLER_LABELS = list(sf.CONTROLLER_ROWS)

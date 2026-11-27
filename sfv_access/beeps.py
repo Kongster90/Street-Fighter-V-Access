@@ -68,6 +68,12 @@ PARTIAL, PARTIAL_SHARE = 3, 0.4
 PARTIAL_RISE, PARTIAL_FALL = 0.0005, 0.02
 NOTE_RELEASE = 0.01
 REARM = 0.02          # back above a level by this much before it can sound again
+# Recording the dummy in Training: a tick as each second of the countdown
+# starts, and a note an octave higher as it ends, which is when to move. The
+# user asked for sounds on 2026-11-27, the spoken count feeling off. Higher
+# than the health levels, and at the beeps' volume.
+COUNTDOWN_TICK = ((1175, 0.08),)
+COUNTDOWN_GO = ((2349, 0.2),)
 # The counter hit's sound: a click of noise, then a short high tone.
 COUNTER_CLICK = 0.006       # seconds of click, fading out
 COUNTER_CLICK_SHARE = 0.6   # its loudest, as a share of the tone's
@@ -112,14 +118,24 @@ def _xylophone(pitch: float, seconds: float) -> list[float]:
     return out
 
 
-@functools.lru_cache(maxsize=32)
 def sound(level: float, side: int | None, volume: int = VOLUME_DEFAULT) -> bytes:
-    """A level's warning as WAV data: the left speaker for side 0, the right for 1, both for None.
+    """A level's warning as WAV data: the left speaker for side 0, the right for 1, both for None."""
+    return notes_sound(dict(LEVELS)[level], side, volume)
 
-    Kept once made, so a warning costs no time making it.
+
+def countdown_sound(go: bool, volume: int = VOLUME_DEFAULT) -> bytes:
+    """Recording's countdown as WAV data, in both speakers: a second's tick, or its end."""
+    return notes_sound(COUNTDOWN_GO if go else COUNTDOWN_TICK, None, volume)
+
+
+@functools.lru_cache(maxsize=32)
+def notes_sound(notes: tuple, side: int | None, volume: int = VOLUME_DEFAULT) -> bytes:
+    """Xylophone notes, (pitch in hertz, seconds) each, as WAV data in the speaker of `side`.
+
+    Kept once made, so a sound costs no time making it.
     """
     samples: list[float] = []
-    for n, (pitch, seconds) in enumerate(dict(LEVELS)[level]):
+    for n, (pitch, seconds) in enumerate(notes):
         if n:
             samples += [0.0] * int(GAP * RATE)
         samples += _xylophone(pitch, seconds)
