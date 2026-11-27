@@ -3784,6 +3784,46 @@ def attack_details(data: AttackData) -> list[str]:
     return out
 
 
+# -------------------------------------------------------------------- recording
+#
+# Recording the dummy in Training (Dummy Settings: Action Recording Settings,
+# Record Wake-Up Actions, Record Guard Recovery Actions) goes back to the fight
+# with a countdown at (802, 188), "Ready? 2.9", by tenths from the waiting time
+# set ("Ready? {common1}" in the game's text). The same place then counts up
+# the time recorded, "0.3", "0.5", a plain number. Logged recording wake-up
+# actions on 2026-11-13: "Ready? 0.0" for a frame as it appears, then 2.9 down
+# to 0.0, then the time recorded. None of it was said, so the user could not
+# tell when to start. A plain number shows there in playback too, with the
+# recording's playback info on, so it counts as recording only after a countdown.
+
+_READY = re.compile(r"^Ready\?\s*(\d+(?:\.\d+)?)$")
+_CLOCK = re.compile(r"^\d+(?:\.\d+)?$")
+RECORD_CLOCK_TOLERANCE = 3.0
+
+
+def is_record_countdown(text: str) -> bool:
+    return _READY.match(text.strip()) is not None
+
+
+def record_countdown(items: list[TextItem]) -> tuple[float, tuple[float, float]] | None:
+    """The countdown before recording starts: seconds left, and where it shows."""
+    for it in items:
+        if it.shown:
+            match = _READY.match(it.text.strip())
+            if match:
+                return float(match.group(1)), (it.x, it.y)
+    return None
+
+
+def record_clock(items: list[TextItem], at: tuple[float, float]) -> float | None:
+    """The time recorded so far, shown where the countdown was, or None."""
+    for it in items:
+        if (it.shown and abs(it.x - at[0]) <= RECORD_CLOCK_TOLERANCE
+                and abs(it.y - at[1]) <= RECORD_CLOCK_TOLERANCE and _CLOCK.match(it.text.strip())):
+            return float(it.text.strip())
+    return None
+
+
 # ----------------------------------------------------------- controller setting
 #
 # Training's Controller Setting lists fourteen actions (x 804 from y 199, 44

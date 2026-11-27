@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import bisect
 import datetime as _dt
+import math
 import struct
 import threading
 import time
@@ -60,6 +61,13 @@ ATTACK_SETTLE_UNCOUNTED = 2.0
 # its startup and total are said alone this long after. A hit or block moves
 # the attack data before the move ends, so the wait only covers a slow read.
 WHIFF_WAIT = 0.3
+# Recording the dummy: how long the time recorded may be gone before recording
+# counts as over, and how long after its countdown the time may take to show
+# before the countdown counts as abandoned. Recording wake-up actions waits
+# for the dummy to finish getting up: the time showed up to a second after
+# the countdown ended in the user's first try (2026-11-27), and "Go" was lost.
+RECORD_GONE = 0.3
+RECORD_START_WAIT = 3.0
 # Survival's health, for the supplement screen's sentence, is the run's own
 # number read from memory (`SurvivalHealth`), there the moment the fight ends.
 # It used to be measured off the bar still drawn behind the screen, which
@@ -267,6 +275,13 @@ class Narrator:
         # The last move whose active and recovery frames the meter's bar gave,
         # kept for Alt R: the bar scrolls its first frames away soon after.
         self.meter_last: dict | None = None
+        # Recording the dummy: where its countdown showed, the whole second
+        # last said of it, whether recording is under way, and when either
+        # last showed.
+        self.record_at: tuple[float, float] | None = None
+        self.record_count: int | None = None
+        self.recording = False
+        self.record_seen_at = 0.0
         # Controller Setting's hint: when this visit began, whether the hint
         # has been said, and when the screen last showed.
         self.controls_arrived_at: float | None = None
@@ -367,6 +382,39 @@ class Narrator:
                     parts = (parts or []) + [words[0].upper() + words[1:]]
                     self.said = ""
         return parts
+
+    def _recording(self, items, now: float, parts):
+        """Recording the dummy: its countdown by the second, "Ready, 3", "2",
+        "1", then "Go" as the time recorded starts, and "Recording stopped"
+        once that goes. Said first, since acting on time is the point."""
+        say = None
+        countdown = scaleform.record_countdown(items)
+        if countdown is not None:
+            left, self.record_at = countdown
+            self.record_seen_at = now
+            # "Ready? 0.0" shows for a frame as the countdown appears.
+            whole = math.ceil(left)
+            if whole and whole != self.record_count:
+                say = str(whole) if self.record_count else f"Ready, {whole}"
+                self.record_count = whole
+        elif self.record_at is not None:
+            if scaleform.record_clock(items, self.record_at) is not None:
+                self.record_seen_at = now
+                if not self.recording:
+                    self.recording, say = True, "Go"
+            elif now - self.record_seen_at > (RECORD_GONE if self.recording else RECORD_START_WAIT):
+                if self.recording:
+                    say = "Recording stopped"
+                self.record_at, self.record_count, self.recording = None, None, False
+        # The countdown's own text, and the attack data's labels coming back
+        # as recording starts, would only get in the way of the count.
+        if parts and (countdown is not None or self.record_at is not None):
+            parts = [p for p in parts if not scaleform.is_record_countdown(p)
+                     and " ".join(p.split()) != " ".join(scaleform.ATTACK_LABELS.split())] or None
+        if say is None:
+            return parts
+        self.said = ""
+        return [say] + (parts or [])
 
     def step(self, items: list[scaleform.TextItem], now: float) -> str:
         """The sentence to speak for this reading, or an empty string."""
@@ -701,6 +749,8 @@ class Narrator:
                 parts = (parts or []) + [", ".join(p for p in (scaleform.attack_summary(data), extra) if p)]
                 self.said = ""   # the same result again is a new attack
             parts = self._whiff(meter, now, parts)
+
+        parts = self._recording(items, now, parts)
 
         # Opening Controller Setting says, once per visit, how to change the
         # button names, after the row arrived on; the user asked for it.

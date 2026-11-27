@@ -2480,6 +2480,26 @@ The user finds memory reading better and wants it everywhere; the pixel reader
 is kept as the fallback. The gauges moved to memory on 2026-09-28 (below).
 What follows is roughly in order of value.
 
+**The session of 2026-11-27.** Recording the dummy in Training said
+nothing, so the user could not tell when to act. Starting a recording
+(Record Wake-Up Actions was what they used; Action Recording Settings and
+Record Guard Recovery Actions have the same text) goes back to the fight
+with "Ready? 2.9" at (802, 188), by tenths from the waiting time ("Ready?
+0.0" for a frame as it appears), then the same place counts up the time
+recorded as a plain number. `scaleform.record_countdown` and `record_clock`
+read them; `Narrator._recording` says "Ready, 3", "2", "1" at each whole
+second left, "Go" as the time recorded first shows, and "Recording stopped"
+once it has gone `RECORD_GONE` (0.3 s), and drops the attack data's labels
+coming back meanwhile. A wake-up recording waits for the dummy to finish
+getting up: in the user's first tries the time showed up to a second after
+the countdown ended and Go was lost, so the time may take
+`RECORD_START_WAIT` (3 s) to show. When nothing was pressed the time stayed
+at 0.0 and the game went back to the menu about a second later, so the
+window to act is short. A recording played back shows a plain number there
+too (with its playback info on) and says nothing, having had no countdown.
+Not yet seen: Action Recording Settings' own flow, a waiting time of 0, and
+Start Recording Settings' "Button Input".
+
 **The session of 2026-11-13.** SFVR is now called Polarity. Its 0.4.0
 update (13 November, 16:52) renamed the library to polarity.dll (loaded as
 polarity.live.0.0.dll), its folder to Polarity\ and its ini to
